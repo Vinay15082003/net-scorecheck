@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NET ScoreCheck — UGC NET December 2026 Score Calculator</title>
+  <meta
+    name="description"
+    content="Calculate your UGC NET December 2026 score directly in your browser from NTA Answer Key and Response Sheet PDFs. Zero uploads, OCR-powered, strict Question ID matching."
+  />
+
+  <!-- Crisp Academic Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <!-- Tesseract.js v5 (client-side OCR) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+
+  <!-- jsPDF + AutoTable (client-side PDF report generation) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js" defer></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 3D Antigravity Canvas -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="NET ScoreCheck Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <circle cx="16" cy="16" r="13" stroke="currentColor" stroke-width="2" opacity="0.35"/>
+            <circle cx="16" cy="16" r="8" fill="currentColor" opacity="0.18"/>
+            <path d="M10.5 16.5l3.7 3.7 7.3-8.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>NET ScoreCheck</strong>
+          <span>UGC NET Dec 2026</span>
+        </span>
+      </a>
+
+      <div class="header-actions">
+        <div class="privacy-chip" title="All PDF reading, OCR, and scoring run inside your browser">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          100% In-Browser · Private
+        </div>
+        <button id="motion-toggle" class="icon-btn" type="button" title="Toggle 3D motion" aria-pressed="false">
+          <svg id="motion-icon-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="sr-only">Toggle background motion</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container main-content">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-badge">All Subjects · December 2026 Session · Strict Question ID Matching</div>
+      <h1>Your UGC NET score, calculated in zero-gravity clarity.</h1>
+      <p class="hero-subtitle">
+        Drop your official NTA Answer Key and Candidate Response Sheet PDFs—or paste the text.
+        Everything processes privately inside your browser with smart cell-by-cell OCR fallback.
+      </p>
+      <div class="disclaimer-bar" role="note">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+        </svg>
+        <span>Unofficial estimate based on the answer key you uploaded.</span>
+      </div>
+    </section>
+
+    <!-- Error / Notice Banner -->
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <div class="alert-content">
+        <strong id="alert-title">Notice</strong>
+        <p id="alert-message"></p>
+      </div>
+      <button id="alert-dismiss" class="alert-close" type="button" aria-label="Dismiss message">×</button>
+    </div>
+
+    <!-- Input Card Panel -->
+    <section class="workspace-grid" aria-label="Upload or paste documents">
+      <!-- Answer Key Input -->
+      <article class="glass-card tilt-card input-card" data-source="key">
+        <div class="card-head">
+          <div class="step-pill">01</div>
+          <div>
+            <h2>NTA Answer Key</h2>
+            <p class="card-sub">Supports multi-option keys, Option IDs &amp; Dropped rows</p>
+          </div>
+          <div class="segmented mini-tabs" role="tablist" aria-label="Answer key input method">
+            <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-mode-target="key" data-mode="pdf">PDF</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode-target="key" data-mode="text">Paste</button>
+          </div>
+        </div>
+
+        <div class="input-panel" data-panel="key-pdf">
+          <div id="key-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload NTA Answer Key PDF">
+            <input id="key-file-input" type="file" accept=".pdf,application/pdf" hidden />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <polyline points="9 15 12 12 15 15"/>
+              </svg>
+            </div>
+            <p class="drop-title">Drop Answer Key PDF here</p>
+            <p class="drop-hint">or click to browse · Text or scanned PDFs</p>
+          </div>
+          <div id="key-file-chip" class="file-chip hidden">
+            <span class="file-icon" aria-hidden="true">PDF</span>
+            <div class="file-meta">
+              <strong id="key-file-name">answer-key.pdf</strong>
+              <span id="key-file-size">0 KB</span>
+            </div>
+            <button type="button" id="key-file-clear" class="chip-remove" aria-label="Remove Answer Key PDF">×</button>
+          </div>
+        </div>
+
+        <div class="input-panel hidden" data-panel="key-text">
+          <label class="sr-only" for="key-paste-input">Paste NTA Answer Key text</label>
+          <textarea
+            id="key-paste-input"
+            class="paste-box"
+            spellcheck="false"
+            placeholder="Paste Answer Key table or lines here...&#10;&#10;Examples accepted:&#10;6119872160  2&#10;6119872161  1, 3&#10;6119872162  6119878411&#10;6119872163  DROP"
+          ></textarea>
+          <div class="paste-footer">
+            <span id="key-paste-count" class="muted-count">0 chars</span>
+            <button type="button" class="link-btn" data-clear-text="key-paste-input">Clear</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Candidate Response Sheet Input -->
+      <article class="glass-card tilt-card input-card" data-source="response">
+        <div class="card-head">
+          <div class="step-pill accent-cyan">02</div>
+          <div>
+            <h2>Candidate Response Sheet</h2>
+            <p class="card-sub">First 50 → Paper 1 · Next 100 → Paper 2 (sheet order)</p>
+          </div>
+          <div class="segmented mini-tabs" role="tablist" aria-label="Response sheet input method">
+            <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-mode-target="response" data-mode="pdf">PDF</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode-target="response" data-mode="text">Paste</button>
+          </div>
+        </div>
+
+        <div class="input-panel" data-panel="response-pdf">
+          <div id="response-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload Candidate Response Sheet PDF">
+            <input id="response-file-input" type="file" accept=".pdf,application/pdf" hidden />
+            <div class="dropzone-icon cyan" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </div>
+            <p class="drop-title">Drop Response Sheet PDF here</p>
+            <p class="drop-hint">or click to browse · Extracts info boxes strictly</p>
+          </div>
+          <div id="response-file-chip" class="file-chip hidden">
+            <span class="file-icon cyan" aria-hidden="true">PDF</span>
+            <div class="file-meta">
+              <strong id="response-file-name">response-sheet.pdf</strong>
+              <span id="response-file-size">0 KB</span>
+            </div>
+            <button type="button" id="response-file-clear" class="chip-remove" aria-label="Remove Response Sheet PDF">×</button>
+          </div>
+        </div>
+
+        <div class="input-panel hidden" data-panel="response-text">
+          <label class="sr-only" for="response-paste-input">Paste Candidate Response Sheet text</label>
+          <textarea
+            id="response-paste-input"
+            class="paste-box"
+            spellcheck="false"
+            placeholder="Paste Response Sheet text directly from NTA PDF/portal...&#10;&#10;Example accepted:&#10;Question ID : 6119872160&#10;Option 1 ID : 6119878409&#10;Option 2 ID : 6119878410&#10;Status : Answered&#10;Chosen Option : 2"
+          ></textarea>
+          <div class="paste-footer">
+            <span id="response-paste-count" class="muted-count">0 chars</span>
+            <button type="button" class="link-btn" data-clear-text="response-paste-input">Clear</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Action Bar -->
+    <section class="action-bar glass-card">
+      <div class="optional-meta">
+        <label for="subject-label" class="meta-label">Subject / Shift Label <span class="opt">(optional, for PDF report)</span></label>
+        <input id="subject-label" type="text" class="text-input" placeholder="e.g. Computer Science · Shift 1" maxlength="80" />
+      </div>
+      <div class="action-buttons">
+        <button id="demo-btn" type="button" class="btn btn-secondary">
+          Load Sample Preview
+        </button>
+        <button id="calculate-btn" type="button" class="btn btn-primary" disabled>
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/>
+          </svg>
+          Calculate Score
+        </button>
+      </div>
+    </section>
+
+    <!-- Rules Strip -->
+    <section class="rules-strip" aria-label="Scoring rules summary">
+      <div class="rule-item"><span class="rule-dot emerald"></span><strong>+2</strong> Correct match</div>
+      <div class="rule-item"><span class="rule-dot rose"></span><strong>0</strong> Wrong or unanswered</div>
+      <div class="rule-item"><span class="rule-dot indigo"></span><strong>Strict ID</strong> Never by Q. No.</div>
+      <div class="rule-item"><span class="rule-dot amber"></span><strong>Never guesses</strong> Flagged → dropdown</div>
+    </section>
+
+    <!-- Progress / OCR Status Panel -->
+    <section id="progress-panel" class="glass-card progress-panel hidden" aria-live="polite">
+      <div class="progress-header">
+        <div>
+          <span class="progress-kicker" id="progress-stage-label">Initializing engine</span>
+          <h3 id="progress-title">Reading documents locally…</h3>
+        </div>
+        <button id="cancel-btn" type="button" class="btn btn-danger-outline">
+          Cancel
+        </button>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progress-detail">Preparing PDF.js worker…</span>
+        <span id="progress-percent" class="mono">0%</span>
+      </div>
+      <div id="progress-log" class="progress-log" aria-label="Processing log"></div>
+    </section>
+
+    <!-- RESULTS SECTION -->
+    <section id="results-section" class="results-section hidden" aria-label="Score Results">
+      <!-- 3D Score Reveal Stage -->
+      <div id="score-reveal-stage" class="score-reveal-stage">
+        <div class="glass-card score-hero-card tilt-card">
+          <div class="score-hero-top">
+            <div>
+              <div class="reveal-badges">
+                <span class="result-badge">December 2026</span>
+                <span id="partial-badge" class="result-badge partial hidden">Partial Score</span>
+                <span id="sample-badge" class="result-badge sample hidden">Demo Data</span>
+              </div>
+              <h2 class="score-heading">Score Estimate</h2>
+              <p id="result-subject-display" class="score-subject hidden"></p>
+            </div>
+            <button id="download-pdf-btn" type="button" class="btn btn-primary btn-sm">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download PDF Report
+            </button>
+          </div>
+
+          <div class="score-grid">
+            <!-- Total Gauge -->
+            <div class="total-gauge-wrap">
+              <svg class="score-ring" viewBox="0 0 180 180" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="55%" stop-color="#818cf8" />
+                    <stop offset="100%" stop-color="#34d399" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-track" cx="90" cy="90" r="76" />
+                <circle id="ring-progress" class="ring-progress" cx="90" cy="90" r="76" />
+              </svg>
+              <div class="total-gauge-inner">
+                <span class="gauge-label">TOTAL</span>
+                <strong id="total-score-num" class="gauge-score">0</strong>
+                <span class="gauge-max">out of 300</span>
+              </div>
+            </div>
+
+            <!-- Breakdown Cards -->
+            <div class="breakdown-cards">
+              <div class="mini-stat-card paper1">
+                <span class="stat-label">Paper 1 · First 50</span>
+                <div class="stat-score-line">
+                  <strong id="p1-score-num">0</strong>
+                  <span>/ 100</span>
+                </div>
+                <div class="stat-bar"><div id="p1-bar" class="stat-bar-fill"></div></div>
+                <p id="p1-breakdown" class="stat-meta">0 correct · 0 wrong · 0 blank</p>
+              </div>
+
+              <div class="mini-stat-card paper2">
+                <span class="stat-label">Paper 2 · Next 100</span>
+                <div class="stat-score-line">
+                  <strong id="p2-score-num">0</strong>
+                  <span>/ 200</span>
+                </div>
+                <div class="stat-bar"><div id="p2-bar" class="stat-bar-fill"></div></div>
+                <p id="p2-breakdown" class="stat-meta">0 correct · 0 wrong · 0 blank</p>
+              </div>
+
+              <div class="mini-stat-card percentage">
+                <span class="stat-label">Percentage</span>
+                <div class="stat-score-line">
+                  <strong id="pct-num">0.00%</strong>
+                </div>
+                <p id="read-summary" class="stat-meta">0 / 150 responses read</p>
+              </div>
+
+              <div class="mini-stat-card flagged" id="flagged-summary-card">
+                <span class="stat-label">Flagged / Unreadable</span>
+                <div class="stat-score-line">
+                  <strong id="flagged-num">0</strong>
+                  <span>entries</span>
+                </div>
+                <p id="flagged-hint" class="stat-meta">All Question IDs matched cleanly</p>
+              </div>
+            </div>
+          </div>
+
+          <p id="partial-warning-text" class="partial-warning hidden">
+            Fewer than 150 responses were extracted, so this is a <strong>partial score</strong>. Please check missing pages or paste remaining response text.
+          </p>
+
+          <p class="result-disclaimer">
+            Unofficial estimate based on the answer key you uploaded. Final scores depend on official NTA normalization and final answer keys.
+          </p>
+        </div>
+      </div>
+
+      <!-- Flagged / Unreadable Entries Fixer -->
+      <div id="issues-panel" class="glass-card issues-panel hidden">
+        <div class="issues-head">
+          <div>
+            <h3>Review Flagged Entries</h3>
+            <p class="card-sub">
+              Pick the exact value from the dropdown below. We never guess missing, duplicate, or unreadable entries.
+            </p>
+          </div>
+          <span id="issues-count-pill" class="count-pill amber">0 pending</span>
+        </div>
+        <div id="issues-list" class="issues-list"></div>
+      </div>
+
+      <!-- Question ID Breakdown Table -->
+      <div class="glass-card table-card">
+        <div class="table-header">
+          <div>
+            <h3>Question-by-Question Breakdown</h3>
+            <p class="card-sub">Matched strictly by Question ID in response sheet order</p>
+          </div>
+          <div class="table-search-wrap">
+            <input id="table-search" type="search" class="text-input search-input" placeholder="Search Question ID…" aria-label="Search Question ID" />
+          </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter questions">
+          <button type="button" class="filter-pill active" data-filter="all">All <span class="pill-count" id="fc-all">0</span></button>
+          <button type="button" class="filter-pill" data-filter="paper1">Paper 1 <span class="pill-count" id="fc-paper1">0</span></button>
+          <button type="button" class="filter-pill" data-filter="paper2">Paper 2 <span class="pill-count" id="fc-paper2">0</span></button>
+          <button type="button" class="filter-pill emerald" data-filter="correct">Correct <span class="pill-count" id="fc-correct">0</span></button>
+          <button type="button" class="filter-pill rose" data-filter="wrong">Wrong <span class="pill-count" id="fc-wrong">0</span></button>
+          <button type="button" class="filter-pill slate" data-filter="unanswered">Unanswered <span class="pill-count" id="fc-unanswered">0</span></button>
+          <button type="button" class="filter-pill amber" data-filter="unreadable">Unreadable / Flagged <span class="pill-count" id="fc-unreadable">0</span></button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Paper</th>
+                <th>Question ID</th>
+                <th>Chosen</th>
+                <th>Correct Key</th>
+                <th>Status</th>
+                <th class="num-col">Marks</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+          <div id="table-empty" class="table-empty hidden">
+            No questions match this filter.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>
+      <strong>NET ScoreCheck</strong> · Built for UGC NET December 2026 candidates across all subjects.
+      Runs 100% locally in your browser using pdf.js, Tesseract.js, Three.js &amp; jsPDF.
+    </p>
+    <p class="footer-note">Unofficial estimate based on the answer key you uploaded.</p>
+  </footer>
+
+  <!-- Multi-Option Picker Modal (for selecting multiple correct options without typing) -->
+  <div id="multi-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="multi-modal-title">
+    <div class="glass-card modal-card">
+      <h3 id="multi-modal-title">Select Correct Option(s)</h3>
+      <p id="multi-modal-sub" class="card-sub">Choose all options accepted by the NTA answer key for this Question ID.</p>
+      <div class="multi-check-grid">
+        <label class="multi-check"><input type="checkbox" value="1" /><span>Option 1</span></label>
+        <label class="multi-check"><input type="checkbox" value="2" /><span>Option 2</span></label>
+        <label class="multi-check"><input type="checkbox" value="3" /><span>Option 3</span></label>
+        <label class="multi-check"><input type="checkbox" value="4" /><span>Option 4</span></label>
+      </div>
+      <label class="multi-drop-toggle">
+        <input type="checkbox" id="multi-drop-checkbox" />
+        <span>Mark question as <strong>Dropped (+2 bonus)</strong></span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="multi-cancel-btn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="multi-save-btn" class="btn btn-primary btn-sm">Apply Selection</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
