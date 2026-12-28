@@ -68,8 +68,10 @@ const els = {
   progressFill: $('progress-fill'),
   progressTrack: $('progress-track'),
   progressDetail: $('progress-detail'),
+  progressTimer: $('progress-timer'),
   progressPercent: $('progress-percent'),
   progressLog: $('progress-log'),
+  switchPasteBtn: $('switch-paste-btn'),
   cancelBtn: $('cancel-btn'),
 
   resultsSection: $('results-section'),
@@ -300,11 +302,21 @@ document.querySelectorAll('[data-clear-text]').forEach((btn) => {
   });
 });
 
-// Progress UI helpers
+// Progress UI helpers with live elapsed timer
+let progressTimerId = null;
+let progressStartedAt = 0;
+
 function openProgress(title) {
   els.progressPanel.classList.remove('hidden');
   els.progressTitle.textContent = title;
   els.progressLog.innerHTML = '';
+  progressStartedAt = Date.now();
+  els.progressTimer.textContent = '0s';
+  if (progressTimerId) clearInterval(progressTimerId);
+  progressTimerId = setInterval(() => {
+    const secs = Math.floor((Date.now() - progressStartedAt) / 1000);
+    els.progressTimer.textContent = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
+  }, 1000);
   updateProgress({ stage: 'Starting', detail: 'Preparing local parser…', percent: 2 });
   els.progressPanel.scrollIntoView({ behavior: state.motionPaused ? 'auto' : 'smooth', block: 'center' });
 }
@@ -328,6 +340,10 @@ function appendLog(line) {
 }
 
 function closeProgress() {
+  if (progressTimerId) {
+    clearInterval(progressTimerId);
+    progressTimerId = null;
+  }
   els.progressPanel.classList.add('hidden');
 }
 
@@ -339,6 +355,14 @@ els.cancelBtn.addEventListener('click', () => {
   }
 });
 
+// Switch to Paste Text shortcut while processing
+els.switchPasteBtn.addEventListener('click', () => {
+  if (state.abortController) state.abortController.abort();
+  document.querySelectorAll('[data-mode="text"]').forEach((btn) => btn.click());
+  els.keyPasteInput.focus();
+  window.scrollTo({ top: 0, behavior: state.motionPaused ? 'auto' : 'smooth' });
+});
+
 // Main Calculate Flow
 els.calculateBtn.addEventListener('click', async () => {
   hideAlert();
@@ -347,6 +371,9 @@ els.calculateBtn.addEventListener('click', async () => {
   const controller = new AbortController();
   state.abortController = controller;
   els.calculateBtn.disabled = true;
+
+  // Shared OCR worker pool so Tesseract initializes at most once across both PDFs
+  const ocrPoolRef = { pool: null };
 
   openProgress('Processing your documents in the browser…');
 
@@ -360,6 +387,7 @@ els.calculateBtn.addEventListener('click', async () => {
         signal: controller.signal,
         onProgress: updateProgress,
         onLog: appendLog,
+        ocrPoolRef,
       });
       keyMap = keyRes.keyMap;
       appendLog(`Answer Key complete: ${keyMap.size} unique Question ID(s) from ${keyRes.totalPages} page(s)${keyRes.ocrPages ? ` (${keyRes.ocrPages} OCR)` : ''}.`);
@@ -379,6 +407,7 @@ els.calculateBtn.addEventListener('click', async () => {
         signal: controller.signal,
         onProgress: updateProgress,
         onLog: appendLog,
+        ocrPoolRef,
       });
       responses = respRes.responses;
       appendLog(`Response Sheet complete: ${responses.length} response(s) from ${respRes.totalPages} page(s)${respRes.ocrPages ? ` (${respRes.ocrPages} OCR)` : ''}.`);
@@ -411,6 +440,10 @@ els.calculateBtn.addEventListener('click', async () => {
       showAlert('Could not process documents', err?.message || 'An unexpected error occurred while reading the files.');
     }
   } finally {
+    if (ocrPoolRef.pool) {
+      await ocrPoolRef.pool.terminate().catch(() => {});
+      ocrPoolRef.pool = null;
+    }
     state.abortController = null;
     refreshCalculateState();
   }
