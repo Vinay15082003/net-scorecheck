@@ -781,6 +781,24 @@ body {
   font-size: 1.12rem;
 }
 
+.progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress-right-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.progress-right-meta #progress-timer {
+  color: var(--text-muted);
+}
+
 .progress-track {
   height: 10px;
   border-radius: 999px;
