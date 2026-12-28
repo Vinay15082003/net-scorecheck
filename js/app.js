@@ -126,7 +126,7 @@ els.motionToggle.addEventListener('click', () => {
   updateMotionToggleUI();
 });
 
-// Gentle 3D Card Tilt (desktop pointer devices, respects reduced motion)
+// Premium 3D Card Tilt + Cursor-tracked Specular Sheen (desktop pointers, respects reduced motion)
 function initTiltCards() {
   const isCoarse = window.matchMedia('(pointer: coarse)').matches;
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -138,12 +138,16 @@ function initTiltCards() {
       const rect = card.getBoundingClientRect();
       const px = (e.clientX - rect.left) / rect.width;
       const py = (e.clientY - rect.top) / rect.height;
-      const rotY = (px - 0.5) * 5.2;
-      const rotX = (0.5 - py) * 4.2;
-      card.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateZ(4px)`;
+      const rotY = (px - 0.5) * 9.5;
+      const rotX = (0.5 - py) * 7.5;
+      card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      card.style.transform = `perspective(1100px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateZ(10px)`;
     });
     card.addEventListener('pointerleave', () => {
       card.style.transform = '';
+      card.style.setProperty('--mx', '50%');
+      card.style.setProperty('--my', '0%');
     });
   });
 }
