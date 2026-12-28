@@ -209,6 +209,7 @@ body {
 
 /* Main */
 .main-content {
+  max-width: 980px;
   padding-top: 38px;
   padding-bottom: 56px;
 }
@@ -874,8 +875,8 @@ body {
 }
 
 .score-hero-card {
-  background: linear-gradient(145deg, rgba(16, 28, 62, 0.86), rgba(10, 17, 40, 0.88));
-  border-color: rgba(125, 211, 252, 0.28);
+  background: linear-gradient(145deg, rgba(13, 24, 56, 0.62), rgba(9, 15, 38, 0.68));
+  border-color: rgba(125, 211, 252, 0.34);
   padding: 28px;
 }
 
