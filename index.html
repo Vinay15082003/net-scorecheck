@@ -239,16 +239,24 @@
           <span class="progress-kicker" id="progress-stage-label">Initializing engine</span>
           <h3 id="progress-title">Reading documents locally…</h3>
         </div>
-        <button id="cancel-btn" type="button" class="btn btn-danger-outline">
-          Cancel
-        </button>
+        <div class="progress-actions">
+          <button id="switch-paste-btn" type="button" class="btn btn-secondary btn-sm">
+            Paste Text Instead
+          </button>
+          <button id="cancel-btn" type="button" class="btn btn-danger-outline">
+            Cancel
+          </button>
+        </div>
       </div>
       <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
         <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
       </div>
       <div class="progress-meta">
         <span id="progress-detail">Preparing PDF.js worker…</span>
-        <span id="progress-percent" class="mono">0%</span>
+        <span class="progress-right-meta">
+          <span id="progress-timer" class="mono">0s</span>
+          <span id="progress-percent" class="mono">0%</span>
+        </span>
       </div>
       <div id="progress-log" class="progress-log" aria-label="Processing log"></div>
     </section>
