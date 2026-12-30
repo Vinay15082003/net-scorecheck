@@ -1451,6 +1451,159 @@ body {
   opacity: 0.82;
 }
 
+body.orbit-dragging {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+body.explore-3d .main-content,
+body.explore-3d .site-footer {
+  opacity: 0;
+  transform: scale(0.92) translateY(24px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.main-content,
+.site-footer {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.explore-3d #bg-canvas {
+  cursor: grab;
+}
+
+.explore-3d-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #e0f2fe;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.26));
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.explore-3d-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(56, 189, 248, 0.32);
+}
+
+.explore-3d-btn[aria-pressed="true"] {
+  color: #04121f;
+  background: linear-gradient(135deg, #38bdf8, #34d399);
+  border-color: #6ee7b7;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
+}
+
+.score-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* True 3D Flip / Rotatable Score Card */
+.score-flip-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.25, 1.04);
+}
+
+.score-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.score-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.score-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 8px 0 4px;
+}
+
+/* Floating 3D Control Dock */
+.orbit-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(8, 15, 36, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+.dock-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.dock-btn:hover {
+  color: #ffffff;
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.38);
+}
+
+.dock-btn.active {
+  color: #6ee7b7;
+  background: rgba(52, 211, 153, 0.18);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+.explore-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(8, 15, 36, 0.82);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #e0f2fe;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  max-width: calc(100vw - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 /* Modal */
 .modal-backdrop {
   position: fixed;
@@ -1567,6 +1720,16 @@ body {
 
   .action-buttons .btn {
     flex: 1;
+  }
+
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .orbit-dock {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: 12px;
   }
 }
 
