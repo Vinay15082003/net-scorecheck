@@ -2,7 +2,7 @@
  * app.js — Main UI controller for NET ScoreCheck
  */
 
-import { initAntigravityScene } from './scene3d.js?v=4';
+import { initAntigravityScene } from './scene3d.js?v=5';
 import {
   parseAnswerKeyPdf,
   parseAnswerKeyText,
@@ -34,7 +34,19 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const els = {
   bgCanvas: $('bg-canvas'),
+  explore3dBtn: $('explore-3d-btn'),
+  explore3dLabel: $('explore-3d-label'),
+  exploreHint: $('explore-hint'),
   motionToggle: $('motion-toggle'),
+  orbitLeftBtn: $('orbit-left-btn'),
+  orbitRightBtn: $('orbit-right-btn'),
+  orbitAutoBtn: $('orbit-auto-btn'),
+  orbitZoomInBtn: $('orbit-zoom-in-btn'),
+  orbitZoomOutBtn: $('orbit-zoom-out-btn'),
+  orbitResetBtn: $('orbit-reset-btn'),
+  scoreFlipCard: $('score-flip-card'),
+  flipToBackBtn: $('flip-to-back-btn'),
+  flipToFrontBtn: $('flip-to-front-btn'),
   alertBanner: $('alert-banner'),
   alertTitle: $('alert-title'),
   alertMessage: $('alert-message'),
@@ -124,6 +136,60 @@ els.motionToggle.addEventListener('click', () => {
   state.motionPaused = !state.motionPaused;
   sceneCtrl.setPaused(state.motionPaused);
   updateMotionToggleUI();
+});
+
+// 3D Orbit / Full-screen 360° Explore Mode
+let explore3d = false;
+let autoOrbit = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+els.orbitAutoBtn.classList.toggle('active', autoOrbit);
+els.orbitAutoBtn.setAttribute('aria-pressed', String(autoOrbit));
+
+els.explore3dBtn.addEventListener('click', () => {
+  explore3d = !explore3d;
+  document.body.classList.toggle('explore-3d', explore3d);
+  els.explore3dBtn.setAttribute('aria-pressed', String(explore3d));
+  els.explore3dLabel.textContent = explore3d ? 'Exit 3D' : '3D Orbit';
+  els.exploreHint.classList.toggle('hidden', !explore3d);
+  if (explore3d && state.motionPaused) {
+    state.motionPaused = false;
+    sceneCtrl.setPaused(false);
+    updateMotionToggleUI();
+  }
+  sceneCtrl.setExploreMode(explore3d);
+});
+
+// Escape key exits 3D Explore Mode
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && explore3d) {
+    els.explore3dBtn.click();
+  }
+});
+
+// Floating 3D Control Dock
+els.orbitLeftBtn.addEventListener('click', () => sceneCtrl.rotateBy(-0.55, 0));
+els.orbitRightBtn.addEventListener('click', () => sceneCtrl.rotateBy(0.55, 0));
+els.orbitZoomInBtn.addEventListener('click', () => sceneCtrl.zoomBy(-2.2));
+els.orbitZoomOutBtn.addEventListener('click', () => sceneCtrl.zoomBy(2.2));
+els.orbitResetBtn.addEventListener('click', () => {
+  sceneCtrl.resetView();
+  if (els.scoreFlipCard) els.scoreFlipCard.classList.remove('is-flipped');
+});
+
+els.orbitAutoBtn.addEventListener('click', () => {
+  autoOrbit = !autoOrbit;
+  els.orbitAutoBtn.classList.toggle('active', autoOrbit);
+  els.orbitAutoBtn.setAttribute('aria-pressed', String(autoOrbit));
+  sceneCtrl.setAutoRotate(autoOrbit);
+});
+
+// 3D Score Card Flip (front Score Estimate ↔ back Deep Analytics)
+els.flipToBackBtn?.addEventListener('click', () => {
+  els.scoreFlipCard.classList.add('is-flipped');
+  els.scoreFlipCard.querySelector('.score-back')?.setAttribute('aria-hidden', 'false');
+});
+els.flipToFrontBtn?.addEventListener('click', () => {
+  els.scoreFlipCard.classList.remove('is-flipped');
+  els.scoreFlipCard.querySelector('.score-back')?.setAttribute('aria-hidden', 'true');
 });
 
 // Premium 3D Card Tilt + Cursor-tracked Specular Sheen (desktop pointers, respects reduced motion)
@@ -550,6 +616,37 @@ function recalculateAndRender(triggerReveal = false) {
   els.flaggedHint.textContent = result.flaggedCount > 0
     ? 'Select values below to resolve without guessing'
     : 'All Question IDs matched cleanly';
+
+  // Populate 3D Card Back-Face Analytics
+  const p1Attempted = result.paper1.correct + result.paper1.wrong;
+  const p2Attempted = result.paper2.correct + result.paper2.wrong;
+  const totalAttempted = p1Attempted + p2Attempted;
+  const overallAcc = totalAttempted > 0 ? (result.totalCorrect / totalAttempted) * 100 : 0;
+  const attemptRate = (totalAttempted / 150) * 100;
+  const p1Acc = p1Attempted > 0 ? (result.paper1.correct / p1Attempted) * 100 : 0;
+  const p2Acc = p2Attempted > 0 ? (result.paper2.correct / p2Attempted) * 100 : 0;
+  const totalDropped = (result.paper1.dropped || 0) + (result.paper2.dropped || 0);
+
+  $('an-accuracy').textContent = `${overallAcc.toFixed(1)}%`;
+  $('an-accuracy-bar').style.width = `${Math.min(100, overallAcc)}%`;
+  $('an-attempted-sub').textContent = `${totalAttempted} attempted · ${result.totalUnanswered} blank`;
+
+  $('an-attempt-rate').textContent = `${attemptRate.toFixed(1)}%`;
+  $('an-attempt-bar').style.width = `${Math.min(100, attemptRate)}%`;
+  $('an-dropped-sub').textContent = `${totalDropped} dropped bonus question${totalDropped === 1 ? '' : 's'}`;
+
+  $('an-p1-acc').textContent = `${p1Acc.toFixed(1)}%`;
+  $('an-p1-acc-bar').style.width = `${Math.min(100, p1Acc)}%`;
+  $('an-p1-sub').textContent = `${p1Attempted} / ${Math.max(50, result.paper1.count)} attempted`;
+
+  $('an-p2-acc').textContent = `${p2Acc.toFixed(1)}%`;
+  $('an-p2-acc-bar').style.width = `${Math.min(100, p2Acc)}%`;
+  $('an-p2-sub').textContent = `${p2Attempted} / ${Math.max(100, result.paper2.count)} attempted`;
+
+  // Always show front score face on fresh reveal
+  if (triggerReveal && els.scoreFlipCard) {
+    els.scoreFlipCard.classList.remove('is-flipped');
+  }
 
   // Filter pill counts
   $('fc-all').textContent = String(result.rows.length);
