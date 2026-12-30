@@ -2,7 +2,7 @@
  * app.js — Main UI controller for NET ScoreCheck
  */
 
-import { initAntigravityScene } from './scene3d.js?v=5';
+import { initAntigravityScene } from './scene3d.js?v=6';
 import {
   parseAnswerKeyPdf,
   parseAnswerKeyText,
