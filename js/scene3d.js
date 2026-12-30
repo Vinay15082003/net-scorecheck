@@ -1,23 +1,18 @@
 /**
- * scene3d.js — Premium studio-lit Three.js antigravity world for NET ScoreCheck.
+ * scene3d.js — Full 360° rotatable studio-lit Three.js antigravity world.
  *
- * Visual upgrades:
- * - Procedural studio HDR-like reflection map via PMREMGenerator (zero external loads)
- *   for genuine glossy specular reflections on glass orbs, gold foil & orbital rings.
- * - Sculpted translucent physical-glass OMR spheres containing crisp 1/2/3/4 answer discs.
- * - Detailed hardcover books with metallic gold foil trim, page-edge texture & swaying ribbon.
- * - Sculpted graduation caps with gold border trim, metallic button & swaying multi-part tassel.
- * - Slow-rotating precision orbital rings framing the hero in 3D space.
- * - Soft radial bokeh particles & mouse/touch reactive camera parallax.
- * - Celebratory 3D antigravity burst of emerald/cyan glowing orbs on Score Reveal!
- * - Tuned for phones & full prefers-reduced-motion support.
+ * New in v5:
+ * - True 360° spherical distribution of floating glass OMR spheres, gold-foil books,
+ *   graduation caps, and precision orbital rings so rotating reveals art on EVERY side.
+ * - Full spherical Orbit camera (drag anywhere on background, or anywhere at all in
+ *   3D Explore Mode) with smooth inertia/momentum, touch support, zoom & reset.
+ * - Optional gentle Auto-Orbit toggle & step-rotate buttons for mobile/keyboard users.
+ * - Celebratory 3D antigravity burst on Score Reveal!
+ * - Zero extra dependencies; respects phones & prefers-reduced-motion.
  */
 
 import * as THREE from 'three';
 
-/**
- * Generates a rich procedural studio reflection texture for glossy metallic/glass PBR materials.
- */
 function createStudioEnvMap(renderer) {
   const w = 256;
   const h = 128;
@@ -26,7 +21,6 @@ function createStudioEnvMap(renderer) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Deep cosmic base
   const base = ctx.createLinearGradient(0, 0, 0, h);
   base.addColorStop(0, '#102454');
   base.addColorStop(0.5, '#070e24');
@@ -34,7 +28,6 @@ function createStudioEnvMap(renderer) {
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, w, h);
 
-  // Softbox key light (cyan-white)
   const addSoftbox = (x, y, rx, ry, color) => {
     ctx.save();
     ctx.translate(x, y);
@@ -66,9 +59,6 @@ function createStudioEnvMap(renderer) {
   return envRT.texture;
 }
 
-/**
- * Soft glowing circular bokeh texture (no boxy point sprites).
- */
 function createGlowSpriteTexture(innerColor, outerColor = 'rgba(0,0,0,0)') {
   const size = 128;
   const canvas = document.createElement('canvas');
@@ -86,9 +76,6 @@ function createGlowSpriteTexture(innerColor, outerColor = 'rgba(0,0,0,0)') {
   return tex;
 }
 
-/**
- * Crisp OMR option badge texture rendered inside each translucent glass orb.
- */
 function createOmrBadgeTexture(label, filled = false, accentHex = '#38bdf8') {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -97,10 +84,9 @@ function createOmrBadgeTexture(label, filled = false, accentHex = '#38bdf8') {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, size, size);
 
-  // Outer glowing ring
   ctx.beginPath();
   ctx.arc(128, 128, 108, 0, Math.PI * 2);
-  ctx.fillStyle = filled ? accentHex : 'rgba(8, 16, 40, 0.85)';
+  ctx.fillStyle = filled ? accentHex : 'rgba(8, 16, 40, 0.88)';
   ctx.fill();
   ctx.lineWidth = 14;
   ctx.strokeStyle = filled ? '#f0fdf4' : accentHex;
@@ -128,9 +114,6 @@ function createOmrBadgeTexture(label, filled = false, accentHex = '#38bdf8') {
   return tex;
 }
 
-/**
- * Striped ivory paper-edge texture for books.
- */
 function createPageEdgeTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
@@ -147,13 +130,9 @@ function createPageEdgeTexture() {
   return tex;
 }
 
-/**
- * Builds a glossy physical glass OMR bubble sphere enclosing a glowing option disc.
- */
 function buildGlassOmrOrb(label, filled, accentHex, glowTex) {
   const group = new THREE.Group();
 
-  // Translucent physical glass shell
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: filled ? accentHex : '#c7e9ff',
     roughness: 0.08,
@@ -165,53 +144,47 @@ function buildGlassOmrOrb(label, filled, accentHex, glowTex) {
     reflectivity: 1.0,
     depthWrite: false,
   });
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.62, 28, 28), glassMat);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.62, 26, 26), glassMat);
 
-  // Subtle metallic equatorial halo ring
   const ringMat = new THREE.MeshStandardMaterial({
     color: accentHex,
     emissive: accentHex,
-    emissiveIntensity: filled ? 0.75 : 0.45,
+    emissiveIntensity: filled ? 0.78 : 0.48,
     roughness: 0.2,
     metalness: 0.85,
   });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.022, 12, 48), ringMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.024, 12, 46), ringMat);
   ring.rotation.x = Math.PI * 0.42;
 
-  // Inner crisp OMR badge disc
   const badgeTex = createOmrBadgeTexture(label, filled, accentHex);
-  const discGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.08, 32);
+  const discGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.08, 28);
   discGeo.rotateX(Math.PI / 2);
   const discEdge = new THREE.MeshStandardMaterial({
     color: accentHex,
     metalness: 0.7,
     roughness: 0.22,
     emissive: accentHex,
-    emissiveIntensity: 0.3,
+    emissiveIntensity: 0.32,
   });
   const discFace = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
   const disc = new THREE.Mesh(discGeo, [discEdge, discFace, discFace]);
 
-  // Soft outer bokeh glow sprite
   const spriteMat = new THREE.SpriteMaterial({
     map: glowTex,
     color: accentHex,
     transparent: true,
-    opacity: filled ? 0.52 : 0.32,
+    opacity: filled ? 0.54 : 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const glow = new THREE.Sprite(spriteMat);
-  glow.scale.set(2.3, 2.3, 1);
+  glow.scale.set(2.35, 2.35, 1);
 
   group.add(glow, disc, shell, ring);
   group.userData.ring = ring;
   return group;
 }
 
-/**
- * Builds a rich hardcover academic book with gold foil detailing & swaying bookmark ribbon.
- */
 function buildPremiumBook(colorHex, accentHex, pageTex) {
   const group = new THREE.Group();
 
@@ -242,7 +215,6 @@ function buildPremiumBook(colorHex, accentHex, pageTex) {
     metalness: 0.2,
   });
 
-  // Covers & spine
   const frontCover = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 1.56), coverMat);
   frontCover.position.y = 0.16;
   const backCover = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 1.56), coverMat);
@@ -251,14 +223,12 @@ function buildPremiumBook(colorHex, accentHex, pageTex) {
   spine.rotation.x = Math.PI / 2;
   spine.position.x = -0.57;
 
-  // Gold foil spine bands
   [-0.5, 0, 0.5].forEach((zOff) => {
     const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.065), goldMat);
     band.position.set(-0.62, 0, zOff);
     group.add(band);
   });
 
-  // Gold foil frame emblem on front cover
   const foilFrame = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.018, 0.96), goldMat);
   foilFrame.position.set(0.04, 0.206, 0);
   const foilInset = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.022, 0.88), coverMat);
@@ -268,11 +238,9 @@ function buildPremiumBook(colorHex, accentHex, pageTex) {
   const foilLine2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.026, 0.05), goldMat);
   foilLine2.position.set(0.04, 0.209, 0.06);
 
-  // Page block
   const pages = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.24, 1.46), pagesMat);
   pages.position.x = 0.03;
 
-  // Swaying bookmark ribbon
   const ribbonPivot = new THREE.Group();
   ribbonPivot.position.set(0.16, 0.0, 0.72);
   const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.022, 0.55), ribbonMat);
@@ -284,9 +252,6 @@ function buildPremiumBook(colorHex, accentHex, pageTex) {
   return group;
 }
 
-/**
- * Builds a premium sculpted graduation cap with gold mortarboard trim & swaying silk tassel.
- */
 function buildPremiumGraduationCap() {
   const group = new THREE.Group();
 
@@ -312,28 +277,23 @@ function buildPremiumGraduationCap() {
     metalness: 0.94,
   });
 
-  // Mortarboard top
   const board = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.085, 1.62), fabricMat);
   board.rotation.y = Math.PI / 4;
   board.position.y = 0.29;
 
-  // Crisp gold edge trim around board
   const trim = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.032, 1.65), goldMat);
   trim.rotation.y = Math.PI / 4;
   trim.position.y = 0.29;
 
-  // Sculpted skullcap + metallic bottom band
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.59, 0.46, 28), bandMat);
   cap.position.y = 0.03;
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.585, 0.028, 12, 36), goldMat);
   collar.rotation.x = Math.PI / 2;
   collar.position.y = -0.18;
 
-  // Glossy gold stud button
   const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.07, 20), goldMat);
   btn.position.y = 0.355;
 
-  // Swaying multi-segment silk tassel
   const tasselGroup = new THREE.Group();
   tasselGroup.position.set(0, 0.345, 0);
   const cord = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.038, 0.038), goldMat);
@@ -352,8 +312,71 @@ function buildPremiumGraduationCap() {
   return group;
 }
 
+/**
+ * Glowing 3D academic centerpiece core (visible beautifully when rotating in 3D Explore Mode!)
+ */
+function buildCenterEmblem(glowTex) {
+  const group = new THREE.Group();
+
+  const crystalMat = new THREE.MeshPhysicalMaterial({
+    color: '#38bdf8',
+    emissive: '#0284c7',
+    emissiveIntensity: 0.45,
+    roughness: 0.08,
+    metalness: 0.18,
+    clearcoat: 1,
+    transparent: true,
+    opacity: 0.58,
+  });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 0), crystalMat);
+
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: '#bae6fd',
+    wireframe: true,
+    transparent: true,
+    opacity: 0.36,
+  });
+  const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.42, 0), wireMat);
+
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTex,
+      color: '#38bdf8',
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  halo.scale.set(5.2, 5.2, 1);
+
+  group.add(halo, core, wire);
+  group.userData.core = core;
+  group.userData.wire = wire;
+  return group;
+}
+
+function sphericalToVec3(radius, theta, phi, out) {
+  const sinPhi = Math.sin(phi);
+  out.set(
+    radius * sinPhi * Math.sin(theta),
+    radius * Math.cos(phi),
+    radius * sinPhi * Math.cos(theta)
+  );
+  return out;
+}
+
 export function initAntigravityScene(canvas) {
-  if (!canvas) return { setPaused() {}, pulseReveal() {} };
+  const noop = {
+    setPaused() {},
+    pulseReveal() {},
+    setAutoRotate() {},
+    setExploreMode() {},
+    rotateBy() {},
+    zoomBy() {},
+    resetView() {},
+  };
+  if (!canvas) return noop;
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isMobile = window.innerWidth < 768 || navigator.maxTouchPoints > 1;
@@ -367,317 +390,412 @@ export function initAntigravityScene(canvas) {
       powerPreference: isMobile ? 'low-power' : 'high-performance',
     });
   } catch {
-    return { setPaused() {}, pulseReveal() {} };
+    return noop;
   }
 
   const maxDpr = isMobile ? 1.4 : 2.0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.22;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2('#070d22', 0.022);
+  scene.fog = new THREE.FogExp2('#070d22', 0.016);
   scene.environment = createStudioEnvMap(renderer);
 
-  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 90);
-  camera.position.set(0, 0.15, isMobile ? 16.5 : 13.8);
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120);
 
-  // Studio Three-Point + Rim Lighting
-  scene.add(new THREE.AmbientLight('#b8d4ff', 0.55));
+  // Orbit Camera State (full 360°!)
+  const defaultRadius = isMobile ? 17.2 : 14.5;
+  const orbit = {
+    theta: 0.0,            // horizontal angle (unbounded 360°!)
+    phi: Math.PI * 0.46,   // vertical angle (clamped to avoid pole flip)
+    radius: defaultRadius,
+    targetTheta: 0.0,
+    targetPhi: Math.PI * 0.46,
+    targetRadius: defaultRadius,
+    velTheta: 0,
+    velPhi: 0,
+    autoRotate: !prefersReduced,
+    exploreMode: false,
+    dragging: false,
+    pointerId: null,
+    lastX: 0,
+    lastY: 0,
+    pinchDist: 0,
+  };
 
-  const keyLight = new THREE.DirectionalLight('#e0f7ff', 2.0);
-  keyLight.position.set(9, 12, 12);
+  function applyCamera() {
+    sphericalToVec3(orbit.radius, orbit.theta, orbit.phi, camera.position);
+    camera.lookAt(0, 0, 0);
+  }
+  applyCamera();
+
+  // Studio Three-Point + Accent Lighting
+  scene.add(new THREE.AmbientLight('#b8d4ff', 0.58));
+
+  const keyLight = new THREE.DirectionalLight('#e0f7ff', 2.1);
+  keyLight.position.set(10, 14, 14);
   scene.add(keyLight);
 
-  const violetRim = new THREE.DirectionalLight('#a78bfa', 1.8);
-  violetRim.position.set(-11, -3, -6);
-  scene.add(violetRim);
+  const backRim = new THREE.DirectionalLight('#a78bfa', 1.9);
+  backRim.position.set(-12, 4, -14);
+  scene.add(backRim);
 
-  const emeraldAccent = new THREE.PointLight('#34d399', 2.2, 28);
-  emeraldAccent.position.set(-7, 5, 4);
-  scene.add(emeraldAccent);
+  const emeraldLight = new THREE.PointLight('#34d399', 2.4, 34);
+  emeraldLight.position.set(-9, 6, 6);
+  scene.add(emeraldLight);
 
-  const amberAccent = new THREE.PointLight('#fbbf24', 2.0, 26);
-  amberAccent.position.set(7, -4, 5);
-  scene.add(amberAccent);
+  const amberLight = new THREE.PointLight('#fbbf24', 2.2, 34);
+  amberLight.position.set(9, -5, -8);
+  scene.add(amberLight);
 
-  const cyanCenter = new THREE.PointLight('#38bdf8', 1.8, 22);
-  cyanCenter.position.set(0, 4, -2);
-  scene.add(cyanCenter);
+  const cyanCoreLight = new THREE.PointLight('#38bdf8', 2.4, 28);
+  cyanCoreLight.position.set(0, 0, 0);
+  scene.add(cyanCoreLight);
 
-  // World group responds smoothly to mouse / touch parallax
   const world = new THREE.Group();
   scene.add(world);
 
   const glowTex = createGlowSpriteTexture('rgba(255,255,255,0.95)');
   const pageTex = createPageEdgeTexture();
 
-  // 1) Precision Hero Orbital Rings (subtle cosmic gyroscope depth)
+  // 1) Centerpiece Emblem (shines prominently when user enters 3D Explore Mode)
+  const centerEmblem = buildCenterEmblem(glowTex);
+  world.add(centerEmblem);
+
+  // 2) Precision 3D Orbital Gyroscope Rings (360° all around origin)
   const orbitalGroup = new THREE.Group();
-  orbitalGroup.position.set(0, 0.8, -6.4);
   const ring1 = new THREE.Mesh(
-    new THREE.TorusGeometry(isMobile ? 5.2 : 6.4, 0.025, 16, 120),
+    new THREE.TorusGeometry(isMobile ? 5.6 : 6.8, 0.032, 16, 128),
     new THREE.MeshStandardMaterial({
       color: '#38bdf8',
       emissive: '#38bdf8',
-      emissiveIntensity: 0.75,
+      emissiveIntensity: 0.78,
       roughness: 0.15,
       metalness: 0.9,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.48,
     })
   );
   ring1.rotation.set(1.15, 0.35, 0.2);
 
   const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(isMobile ? 6.5 : 8.2, 0.02, 16, 120),
+    new THREE.TorusGeometry(isMobile ? 7.2 : 8.8, 0.025, 16, 128),
     new THREE.MeshStandardMaterial({
       color: '#a78bfa',
       emissive: '#818cf8',
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.68,
       roughness: 0.2,
       metalness: 0.85,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.38,
     })
   );
-  ring2.rotation.set(0.85, -0.55, 0.15);
+  ring2.rotation.set(0.82, -0.55, 0.18);
 
   const ring3 = new THREE.Mesh(
-    new THREE.TorusGeometry(isMobile ? 3.8 : 4.6, 0.018, 12, 96),
+    new THREE.TorusGeometry(isMobile ? 4.0 : 4.8, 0.022, 14, 108),
     new THREE.MeshStandardMaterial({
       color: '#34d399',
       emissive: '#10b981',
-      emissiveIntensity: 0.7,
+      emissiveIntensity: 0.72,
       roughness: 0.15,
       metalness: 0.9,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.36,
     })
   );
-  ring3.rotation.set(1.38, -0.1, -0.3);
+  ring3.rotation.set(1.42, -0.1, -0.32);
 
   orbitalGroup.add(ring1, ring2, ring3);
   world.add(orbitalGroup);
 
+  // 3) Full 360° Ring of Glass OMR Spheres, Gold-Foil Books & Graduation Caps!
   const floaters = [];
 
-  // 2) Translucent Physical-Glass OMR Spheres
-  const omrConfigs = isMobile
-    ? [
-        { pos: [-4.4, 4.3, -2.2], label: '1', filled: true, accent: '#38bdf8', s: 0.86 },
-        { pos: [4.6, 3.6, -2.0], label: '2', filled: false, accent: '#a78bfa', s: 0.82 },
-        { pos: [-4.2, -2.2, -2.8], label: '3', filled: false, accent: '#34d399', s: 0.76 },
-        { pos: [4.5, -2.8, -2.5], label: '4', filled: true, accent: '#fbbf24', s: 0.84 },
-        { pos: [-2.4, 5.8, -5.0], label: '✓', filled: true, accent: '#34d399', s: 0.75 },
-        { pos: [2.6, -5.2, -4.6], label: '2', filled: false, accent: '#38bdf8', s: 0.72 },
-      ]
-    : [
-        { pos: [-6.4, 3.6, -1.2], label: '1', filled: true, accent: '#38bdf8', s: 1.05 },
-        { pos: [6.8, 3.1, -1.0], label: '2', filled: false, accent: '#a78bfa', s: 1.0 },
-        { pos: [-7.2, -1.2, -1.8], label: '3', filled: false, accent: '#34d399', s: 0.94 },
-        { pos: [7.4, -1.8, -1.6], label: '4', filled: true, accent: '#fbbf24', s: 1.02 },
-        { pos: [-5.1, -4.1, -3.4], label: '✓', filled: true, accent: '#34d399', s: 0.92 },
-        { pos: [5.4, -4.4, -3.8], label: '✓', filled: true, accent: '#38bdf8', s: 0.88 },
-        { pos: [-4.4, 5.1, -4.6], label: '2', filled: false, accent: '#818cf8', s: 0.82 },
-        { pos: [4.8, 5.0, -4.8], label: '3', filled: false, accent: '#38bdf8', s: 0.8 },
-        { pos: [-9.2, 1.4, -5.2], label: '4', filled: false, accent: '#fbbf24', s: 0.95 },
-        { pos: [9.4, 1.0, -5.4], label: '1', filled: true, accent: '#a78bfa', s: 0.95 },
-      ];
+  const omrLabels = ['1', '2', '3', '4', '✓'];
+  const accents = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#818cf8'];
+  const orbCount = isMobile ? 10 : 16;
 
-  omrConfigs.forEach((cfg, idx) => {
-    const orb = buildGlassOmrOrb(cfg.label, cfg.filled, cfg.accent, glowTex);
-    orb.position.set(...cfg.pos);
-    orb.scale.setScalar(cfg.s);
+  for (let i = 0; i < orbCount; i++) {
+    const angle = (i / orbCount) * Math.PI * 2;
+    const elev = Math.sin(i * 1.9) * 3.8;
+    const r = (isMobile ? 6.2 : 7.8) + (i % 3) * 1.45;
+    const x = Math.sin(angle) * r;
+    const z = Math.cos(angle) * r;
+    const label = omrLabels[i % omrLabels.length];
+    const filled = i % 2 === 0;
+    const accent = accents[i % accents.length];
+
+    const orb = buildGlassOmrOrb(label, filled, accent, glowTex);
+    orb.position.set(x, elev, z);
+    orb.scale.setScalar(isMobile ? 0.78 : 0.92 + (i % 2) * 0.16);
     world.add(orb);
     floaters.push({
       mesh: orb,
-      baseX: cfg.pos[0],
-      baseY: cfg.pos[1],
-      baseZ: cfg.pos[2],
-      speed: 0.55 + (idx % 4) * 0.14,
-      amp: 0.34 + (idx % 3) * 0.12,
-      phase: idx * 0.95,
-      rotSpeed: { x: 0.14 * (idx % 2 === 0 ? 1 : -1), y: 0.38 * (idx % 2 === 0 ? 1 : -1) },
+      baseX: x,
+      baseY: elev,
+      baseZ: z,
+      speed: 0.52 + (i % 4) * 0.14,
+      amp: 0.35 + (i % 3) * 0.12,
+      phase: i * 0.75,
+      rotSpeed: { x: 0.12 * (i % 2 === 0 ? 1 : -1), y: 0.36 * (i % 2 === 0 ? 1 : -1) },
       type: 'orb',
     });
-  });
+  }
 
-  // 3) Premium Hardcover Books
-  const bookSpecs = isMobile
-    ? [
-        { pos: [-4.3, 1.5, -3.6], color: '#1d4ed8', accent: '#38bdf8', s: 0.82 },
-        { pos: [4.4, 0.8, -3.8], color: '#5b21b6', accent: '#f472b6', s: 0.78 },
-        { pos: [-3.4, -4.8, -4.8], color: '#0f766e', accent: '#34d399', s: 0.76 },
-      ]
-    : [
-        { pos: [-7.6, 1.6, -2.6], color: '#1d4ed8', accent: '#38bdf8', s: 1.08 },
-        { pos: [7.8, 1.1, -2.4], color: '#4c1d95', accent: '#fbbf24', s: 1.04 },
-        { pos: [-6.8, -3.2, -3.8], color: '#0f766e', accent: '#34d399', s: 0.96 },
-        { pos: [6.8, -3.6, -3.4], color: '#1e3a8a', accent: '#38bdf8', s: 0.98 },
-        { pos: [-2.8, 5.2, -6.2], color: '#6d28d9', accent: '#c4b5fd', s: 0.82 },
-        { pos: [3.2, -5.2, -6.4], color: '#0369a1', accent: '#6ee7b7', s: 0.84 },
-      ];
+  const bookPalette = [
+    ['#1d4ed8', '#38bdf8'],
+    ['#4c1d95', '#fbbf24'],
+    ['#0f766e', '#34d399'],
+    ['#1e3a8a', '#38bdf8'],
+    ['#6d28d9', '#c4b5fd'],
+    ['#0369a1', '#6ee7b7'],
+    ['#312e81', '#a78bfa'],
+    ['#065f46', '#fde68a'],
+  ];
+  const bookCount = isMobile ? 5 : 8;
+  for (let i = 0; i < bookCount; i++) {
+    const angle = (i / bookCount) * Math.PI * 2 + 0.32;
+    const r = isMobile ? 7.4 : 9.4;
+    const x = Math.sin(angle) * r;
+    const z = Math.cos(angle) * r;
+    const y = Math.cos(i * 2.1) * 4.2;
+    const [col, acc] = bookPalette[i % bookPalette.length];
 
-  bookSpecs.forEach((b, idx) => {
-    const book = buildPremiumBook(b.color, b.accent, pageTex);
-    book.position.set(...b.pos);
-    book.rotation.set(0.45 + idx * 0.2, 0.55 * (idx % 2 === 0 ? 1 : -1), -0.25 + (idx % 3) * 0.22);
-    book.scale.setScalar(b.s);
+    const book = buildPremiumBook(col, acc, pageTex);
+    book.position.set(x, y, z);
+    book.rotation.set(0.45 + i * 0.3, angle + 0.8, (i % 2 === 0 ? 1 : -1) * 0.25);
+    book.scale.setScalar(isMobile ? 0.78 : 1.0 + (i % 2) * 0.14);
     world.add(book);
     floaters.push({
       mesh: book,
-      baseX: b.pos[0],
-      baseY: b.pos[1],
-      baseZ: b.pos[2],
-      speed: 0.42 + idx * 0.06,
-      amp: 0.42,
-      phase: idx * 1.3 + 0.5,
-      rotSpeed: { x: 0.14, y: 0.22 * (idx % 2 === 0 ? 1 : -1) },
+      baseX: x,
+      baseY: y,
+      baseZ: z,
+      speed: 0.4 + (i % 3) * 0.08,
+      amp: 0.44,
+      phase: i * 1.15 + 0.4,
+      rotSpeed: { x: 0.14, y: 0.24 * (i % 2 === 0 ? 1 : -1) },
       type: 'book',
     });
-  });
+  }
 
-  // 4) Premium Graduation Caps
-  const capSpecs = isMobile
-    ? [
-        { pos: [3.6, 5.2, -3.2], s: 0.78 },
-        { pos: [-3.9, -3.6, -3.5], s: 0.74 },
-      ]
-    : [
-        { pos: [6.2, 4.4, -2.0], s: 1.05 },
-        { pos: [-6.4, 4.3, -2.6], s: 1.0 },
-        { pos: [-8.6, -2.4, -4.6], s: 0.92 },
-        { pos: [8.8, -2.8, -4.8], s: 0.95 },
-      ];
+  const capCount = isMobile ? 4 : 6;
+  for (let i = 0; i < capCount; i++) {
+    const angle = (i / capCount) * Math.PI * 2 + 0.55;
+    const r = isMobile ? 6.6 : 8.5;
+    const x = Math.sin(angle) * r;
+    const z = Math.cos(angle) * r;
+    const y = (i % 2 === 0 ? 1 : -1) * (2.6 + (i % 3) * 0.8);
 
-  capSpecs.forEach((c, idx) => {
     const cap = buildPremiumGraduationCap();
-    cap.position.set(...c.pos);
-    cap.rotation.set(0.32, idx * 0.85, (idx % 2 === 0 ? 1 : -1) * 0.22);
-    cap.scale.setScalar(c.s);
+    cap.position.set(x, y, z);
+    cap.rotation.set(0.32, angle, (i % 2 === 0 ? 1 : -1) * 0.2);
+    cap.scale.setScalar(isMobile ? 0.76 : 1.02);
     world.add(cap);
     floaters.push({
       mesh: cap,
-      baseX: c.pos[0],
-      baseY: c.pos[1],
-      baseZ: c.pos[2],
-      speed: 0.48 + idx * 0.07,
-      amp: 0.46,
-      phase: idx * 1.6 + 0.2,
-      rotSpeed: { x: 0.08, y: 0.25 * (idx % 2 === 0 ? -1 : 1) },
+      baseX: x,
+      baseY: y,
+      baseZ: z,
+      speed: 0.46 + i * 0.05,
+      amp: 0.48,
+      phase: i * 1.55,
+      rotSpeed: { x: 0.07, y: 0.26 * (i % 2 === 0 ? -1 : 1) },
       type: 'cap',
     });
-  });
+  }
 
-  // 5) Soft Glowing Bokeh Particles
-  const starCount = isMobile ? 65 : 150;
+  // 4) Full 360° Spherical Bokeh Starfield
+  const starCount = isMobile ? 90 : 220;
   const starGeo = new THREE.BufferGeometry();
   const starPos = new Float32Array(starCount * 3);
   const starColors = new Float32Array(starCount * 3);
-  const palette = [
+  const colorSet = [
     new THREE.Color('#38bdf8'),
     new THREE.Color('#a78bfa'),
     new THREE.Color('#34d399'),
     new THREE.Color('#fde68a'),
   ];
   for (let i = 0; i < starCount; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 32;
-    starPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
-    starPos[i * 3 + 2] = -1 - Math.random() * 16;
-    const c = palette[i % palette.length];
+    const rad = 11 + Math.random() * 20;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    starPos[i * 3] = rad * Math.sin(ph) * Math.sin(th);
+    starPos[i * 3 + 1] = rad * Math.cos(ph);
+    starPos[i * 3 + 2] = rad * Math.sin(ph) * Math.cos(th);
+    const c = colorSet[i % colorSet.length];
     starColors[i * 3] = c.r;
     starColors[i * 3 + 1] = c.g;
     starColors[i * 3 + 2] = c.b;
   }
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
-
   const stars = new THREE.Points(
     starGeo,
     new THREE.PointsMaterial({
-      size: isMobile ? 0.34 : 0.38,
+      size: isMobile ? 0.36 : 0.42,
       map: glowTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
   );
   world.add(stars);
 
-  // 6) Celebratory burst particles (triggered on Score Reveal!)
+  // 5) Celebratory Score Burst Particles
   const burstParticles = [];
-  const burstGeo = new THREE.OctahedronGeometry(0.14, 1);
+  const burstGeo = new THREE.OctahedronGeometry(0.15, 1);
 
   function spawnCelebrationBurst() {
     const burstColors = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa'];
-    const count = isMobile ? 16 : 30;
+    const count = isMobile ? 18 : 34;
     for (let i = 0; i < count; i++) {
       const col = burstColors[i % burstColors.length];
       const mat = new THREE.MeshStandardMaterial({
         color: col,
         emissive: col,
-        emissiveIntensity: 1.1,
+        emissiveIntensity: 1.15,
         roughness: 0.15,
-        metalness: 0.8,
+        metalness: 0.85,
         transparent: true,
         opacity: 1,
       });
       const m = new THREE.Mesh(burstGeo, mat);
-      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-      const spd = 2.6 + Math.random() * 3.8;
-      m.position.set(0, -1.2, 2.5);
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      const spd = 2.8 + Math.random() * 4.2;
+      m.position.set(0, 0, 0);
       world.add(m);
       burstParticles.push({
         mesh: m,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd * 0.75 + 2.2,
-        vz: -0.5 - Math.random() * 3.5,
+        vx: spd * Math.sin(ph) * Math.sin(th),
+        vy: spd * Math.cos(ph) + 0.8,
+        vz: spd * Math.sin(ph) * Math.cos(th),
         life: 0,
-        maxLife: 1.4 + Math.random() * 0.8,
+        maxLife: 1.5 + Math.random() * 0.8,
       });
     }
   }
 
-  // Smooth mouse & touch parallax tracking
-  const targetPointer = { x: 0, y: 0 };
-  const smoothPointer = { x: 0, y: 0 };
-  let boost = 0;
-  let paused = prefersReduced;
+  // Interactive 360° Drag-to-Rotate + Zoom
+  function isInteractiveTarget(el) {
+    if (!el || !el.closest) return false;
+    return Boolean(
+      el.closest('button, a, input, textarea, select, label, table, .glass-card, .modal-card, .site-header, .orbit-dock')
+    );
+  }
 
-  function onPointerMove(e) {
+  function startDrag(clientX, clientY, target, pointerId = null) {
     if (paused) return;
-    targetPointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-    targetPointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    if (!orbit.exploreMode && isInteractiveTarget(target)) return;
+    if (orbit.exploreMode && target?.closest?.('.site-header, .orbit-dock')) return;
+
+    orbit.dragging = true;
+    orbit.pointerId = pointerId;
+    orbit.lastX = clientX;
+    orbit.lastY = clientY;
+    orbit.velTheta = 0;
+    orbit.velPhi = 0;
+    document.body.classList.add('orbit-dragging');
   }
 
-  function onTouchMove(e) {
-    if (paused || !e.touches?.length) return;
-    const t = e.touches[0];
-    targetPointer.x = (t.clientX / window.innerWidth) * 2 - 1;
-    targetPointer.y = -(t.clientY / window.innerHeight) * 2 + 1;
+  function moveDrag(clientX, clientY) {
+    if (!orbit.dragging) return;
+    const dx = clientX - orbit.lastX;
+    const dy = clientY - orbit.lastY;
+    orbit.lastX = clientX;
+    orbit.lastY = clientY;
+
+    const sens = isMobile ? 0.0095 : 0.0068;
+    const dTheta = -dx * sens;
+    const dPhi = -dy * sens;
+
+    orbit.targetTheta += dTheta;
+    orbit.targetPhi = Math.max(0.22, Math.min(Math.PI - 0.22, orbit.targetPhi + dPhi));
+    orbit.velTheta = dTheta;
+    orbit.velPhi = dPhi;
   }
 
-  function onResize() {
+  function endDrag() {
+    if (!orbit.dragging) return;
+    orbit.dragging = false;
+    orbit.pointerId = null;
+    document.body.classList.remove('orbit-dragging');
+  }
+
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    startDrag(e.clientX, e.clientY, e.target, e.pointerId);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!orbit.dragging) return;
+    if (orbit.pointerId != null && e.pointerId !== orbit.pointerId) return;
+    moveDrag(e.clientX, e.clientY);
+  }, { passive: true });
+
+  window.addEventListener('pointerup', endDrag, { passive: true });
+  window.addEventListener('pointercancel', endDrag, { passive: true });
+
+  // Wheel zoom only when in 3D Explore Mode (never hijacks page scroll!)
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (!orbit.exploreMode || paused) return;
+      e.preventDefault();
+      orbit.targetRadius = Math.max(5.8, Math.min(28, orbit.targetRadius + e.deltaY * 0.014));
+    },
+    { passive: false }
+  );
+
+  // Two-finger pinch zoom in 3D Explore Mode
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (orbit.exploreMode && e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        orbit.pinchDist = Math.hypot(dx, dy);
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (orbit.exploreMode && e.touches.length === 2 && orbit.pinchDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const nextDist = Math.hypot(dx, dy);
+        const delta = (orbit.pinchDist - nextDist) * 0.04;
+        orbit.pinchDist = nextDist;
+        orbit.targetRadius = Math.max(5.8, Math.min(28, orbit.targetRadius + delta));
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.render(scene, camera);
-  }
+  }, { passive: true });
 
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-  window.addEventListener('touchmove', onTouchMove, { passive: true });
-  window.addEventListener('resize', onResize, { passive: true });
-
-  // Render initial lit frame
-  renderer.render(scene, camera);
-
+  let paused = prefersReduced;
+  let boost = 0;
   let rafId = null;
   let lastTime = performance.now();
   let elapsed = 0;
+
+  // Render first frame immediately
+  renderer.render(scene, camera);
 
   function animate(now) {
     if (paused) {
@@ -688,42 +806,52 @@ export function initAntigravityScene(canvas) {
     lastTime = now;
     elapsed += dt;
 
-    smoothPointer.x += (targetPointer.x - smoothPointer.x) * 0.06;
-    smoothPointer.y += (targetPointer.y - smoothPointer.y) * 0.06;
+    if (boost > 0) boost = Math.max(0, boost - dt * 1.1);
 
-    if (boost > 0) boost = Math.max(0, boost - dt * 1.15);
+    // Smooth auto-orbit when not dragging
+    if (!orbit.dragging) {
+      if (orbit.autoRotate) {
+        orbit.targetTheta += dt * (orbit.exploreMode ? 0.22 : 0.11);
+      }
+      // Gentle momentum inertia after user throws the scene!
+      orbit.targetTheta += orbit.velTheta * 0.85;
+      orbit.targetPhi = Math.max(0.22, Math.min(Math.PI - 0.22, orbit.targetPhi + orbit.velPhi * 0.85));
+      orbit.velTheta *= 0.9;
+      orbit.velPhi *= 0.9;
+    }
 
-    const strength = isMobile ? 0.6 : 1.0;
-    world.rotation.y = smoothPointer.x * 0.22 * strength;
-    world.rotation.x = -smoothPointer.y * 0.14 * strength;
+    // Smoothly interpolate camera spherical coordinates
+    orbit.theta += (orbit.targetTheta - orbit.theta) * 0.1;
+    orbit.phi += (orbit.targetPhi - orbit.phi) * 0.1;
+    orbit.radius += (orbit.targetRadius - orbit.radius) * 0.1;
+    applyCamera();
 
-    camera.position.x = smoothPointer.x * 1.15 * strength;
-    camera.position.y = 0.15 + smoothPointer.y * 0.72 * strength;
-    camera.lookAt(0, 0, -1.5);
+    // Animate centerpiece crystal
+    const emblemScale = orbit.exploreMode ? 1.15 : 0.72;
+    centerEmblem.scale.lerp(new THREE.Vector3(emblemScale, emblemScale, emblemScale), 0.08);
+    centerEmblem.userData.core.rotation.y += dt * (0.45 + boost * 1.5);
+    centerEmblem.userData.core.rotation.x += dt * 0.25;
+    centerEmblem.userData.wire.rotation.y -= dt * 0.3;
+    centerEmblem.userData.wire.rotation.z += dt * 0.2;
 
-    // Precision orbital rings rotate gracefully
-    const ringSpin = 1 + boost * 3.5;
+    // Spin orbital rings
+    const ringSpin = 1 + boost * 3.4;
     ring1.rotation.z += dt * 0.18 * ringSpin;
     ring2.rotation.z -= dt * 0.13 * ringSpin;
-    ring3.rotation.x += dt * 0.14 * ringSpin;
+    ring3.rotation.x += dt * 0.15 * ringSpin;
     ring3.rotation.z += dt * 0.22 * ringSpin;
 
-    // Gentle zero-gravity drift for every object
+    // Float all 360° academic objects
     for (const f of floaters) {
       const m = f.mesh;
       const wave = Math.sin(elapsed * f.speed + f.phase);
-      const driftX = Math.cos(elapsed * (f.speed * 0.68) + f.phase);
+      m.position.y = f.baseY + wave * f.amp + boost * 0.35 * wave;
 
-      m.position.y = f.baseY + wave * f.amp + boost * 0.45 * wave;
-      m.position.x = f.baseX + driftX * 0.26;
-      m.position.z = f.baseZ + Math.sin(elapsed * 0.4 + f.phase) * 0.25;
-
-      m.rotation.y += f.rotSpeed.y * dt * (1 + boost * 2.2);
-      m.rotation.x += f.rotSpeed.x * dt * (1 + boost * 1.5);
+      m.rotation.y += f.rotSpeed.y * dt * (1 + boost * 2.0);
+      m.rotation.x += f.rotSpeed.x * dt * (1 + boost * 1.4);
 
       if (f.type === 'orb' && m.userData.ring) {
         m.userData.ring.rotation.z += dt * 0.9 * (1 + boost * 2.0);
-        m.userData.ring.rotation.x = Math.PI * 0.42 + Math.sin(elapsed + f.phase) * 0.25;
       } else if (f.type === 'cap' && m.userData.tassel) {
         m.userData.tassel.rotation.z = Math.sin(elapsed * 1.6 + f.phase) * 0.16;
       } else if (f.type === 'book' && m.userData.ribbon) {
@@ -731,7 +859,7 @@ export function initAntigravityScene(canvas) {
       }
     }
 
-    // Update celebration burst particles
+    // Update celebration burst
     for (let i = burstParticles.length - 1; i >= 0; i--) {
       const p = burstParticles[i];
       p.life += dt;
@@ -745,18 +873,26 @@ export function initAntigravityScene(canvas) {
       p.mesh.position.x += p.vx * dt;
       p.mesh.position.y += p.vy * dt;
       p.mesh.position.z += p.vz * dt;
-      p.vy -= 1.6 * dt; // very gentle low-gravity fall
+      p.vy -= 1.4 * dt;
       p.mesh.rotation.x += dt * 4;
       p.mesh.rotation.y += dt * 3;
-      p.mesh.scale.setScalar(0.5 + ratio * 0.9);
+      p.mesh.scale.setScalar(0.5 + ratio * 0.95);
       p.mesh.material.opacity = ratio;
     }
 
-    stars.rotation.y = elapsed * 0.02;
-    stars.rotation.x = Math.sin(elapsed * 0.1) * 0.04;
-
+    stars.rotation.y = elapsed * 0.014;
     renderer.render(scene, camera);
     rafId = requestAnimationFrame(animate);
+  }
+
+  function ensureRunning() {
+    if (!paused && rafId == null) {
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    } else if (paused) {
+      applyCamera();
+      renderer.render(scene, camera);
+    }
   }
 
   if (!paused) {
@@ -772,10 +908,39 @@ export function initAntigravityScene(canvas) {
           rafId = null;
         }
         renderer.render(scene, camera);
-      } else if (rafId == null) {
-        lastTime = performance.now();
-        rafId = requestAnimationFrame(animate);
+      } else {
+        ensureRunning();
       }
+    },
+    setAutoRotate(next) {
+      orbit.autoRotate = Boolean(next);
+      ensureRunning();
+    },
+    setExploreMode(next) {
+      orbit.exploreMode = Boolean(next);
+      if (orbit.exploreMode) {
+        orbit.targetRadius = isMobile ? 14.5 : 11.8;
+      } else {
+        orbit.targetRadius = defaultRadius;
+      }
+      ensureRunning();
+    },
+    rotateBy(dTheta, dPhi = 0) {
+      orbit.targetTheta += dTheta;
+      orbit.targetPhi = Math.max(0.22, Math.min(Math.PI - 0.22, orbit.targetPhi + dPhi));
+      ensureRunning();
+    },
+    zoomBy(deltaRadius) {
+      orbit.targetRadius = Math.max(5.8, Math.min(28, orbit.targetRadius + deltaRadius));
+      ensureRunning();
+    },
+    resetView() {
+      orbit.targetTheta = 0;
+      orbit.targetPhi = Math.PI * 0.46;
+      orbit.targetRadius = orbit.exploreMode ? (isMobile ? 14.5 : 11.8) : defaultRadius;
+      orbit.velTheta = 0;
+      orbit.velPhi = 0;
+      ensureRunning();
     },
     pulseReveal() {
       if (paused) return;
